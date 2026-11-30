@@ -1107,7 +1107,7 @@ async function conectarSupabase(){
   SH.listo=true;
   return true;
 }
-async function adminEnviarCodigo(email){ const {error}=await SB.cli.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname}}); if(error) throw error; }
+async function adminEntrar(email,password){ const {error}=await SB.cli.auth.signInWithPassword({email,password}); if(error) throw error; }
 async function adminVerificar(email,codigo){ const {data,error}=await SB.cli.auth.verifyOtp({email,token:codigo,type:"email"}); if(error) throw error; return data; }
 
 /* ==================== Router ==================== */
@@ -2122,12 +2122,12 @@ async function vistaInfo(main){
     </section>
     ${SH.tipo==="supabase"?`<section class="block mt" id="adminBox"><h3>Administración</h3>
       ${SH.owner?`<p class="small muted" style="margin-top:4px">Entraste como administradora${SH.email?" ("+esc(SH.email)+")":""}. Puedes eliminar reseñas y ver reportes y comentarios.</p><p class="mt"><button type="button" class="btn btn-ghost btn-sm" id="adminSalir">Salir</button></p>`
-      :`<p class="small muted" style="margin-top:4px">Solo para quien administra Habita. Te enviaremos un enlace a tu correo: ábrelo en este mismo navegador.</p>
+      :`<p class="small muted" style="margin-top:4px">Solo para quien administra Habita.</p>
       <form id="adminForm" class="frow" style="margin-top:10px" novalidate>
         <div><label class="flabel" for="adminEmail">Correo</label><input class="in" id="adminEmail" type="email" autocomplete="email" required></div>
-        <p class="small" id="adminSent" hidden>Listo. Revisa tu correo (también la carpeta de spam) y pulsa «Sign in». El enlace sirve una sola vez.</p>
+        <div><label class="flabel" for="adminPass">Contraseña</label><input class="in" id="adminPass" type="password" autocomplete="current-password" required></div>
         <div class="ferr" id="adminErr"></div>
-        <div><button type="submit" class="btn btn-dark btn-sm" id="adminBtn">Enviar enlace</button></div>
+        <div><button type="submit" class="btn btn-dark btn-sm" id="adminBtn">Entrar</button></div>
       </form>`}</section>`:""}
     ${SH.owner?`<section class="block mt" id="buzon"><p class="eyebrow" style="color:var(--terra-dark)">Solo tú ves esto</p><h2 style="margin-top:4px">Comentarios del piloto</h2>
       ${SH.comentarios.length?`<ul class="coms">${SH.comentarios.map(c=>`<li><span class="tag soon">${esc(c.tipo)}</span><p>${esc(c.texto)}</p><span class="small muted">${esc(fechaLarga(c.fecha))}</span></li>`).join("")}</ul>`:`<p class="small muted" style="margin-top:6px">Todavía no llegan comentarios.</p>`}</section>`:""}
@@ -2140,8 +2140,8 @@ async function vistaInfo(main){
     const f=$("#adminForm");
     if(f){ let enviado=false; f.addEventListener("submit",async e=>{ e.preventDefault(); const email=$("#adminEmail").value.trim(); const err=$("#adminErr"); err.innerHTML=""; const btn=$("#adminBtn"); btn.disabled=true;
       try{
-        await adminEnviarCodigo(email); enviado=true; $("#adminSent").hidden=false; btn.textContent="Enviar de nuevo"; toast("Te enviamos un enlace a tu correo");
-      }catch(x){ err.innerHTML=ic("alert")+esc("No pudimos enviar el enlace. Revisa el correo o espera un minuto: Supabase limita cuántos correos se envían por hora."); }
+        await adminEntrar(email,$("#adminPass").value); location.reload();
+      }catch(x){ err.innerHTML=ic("alert")+esc("Correo o contraseña incorrectos."); }
       finally{ btn.disabled=false; } }); }
     const sal=$("#adminSalir"); if(sal) sal.onclick=async()=>{ await SB.cli.auth.signOut(); location.reload(); };
   }
